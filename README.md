@@ -1,6 +1,8 @@
 # 🎯 JobHunter.AI
 
-**A hybrid architecture using deterministic C# algorithms for ATS skill matching, scoring inputs, and structure validation; local LLMs are strictly reserved for requirement extraction, response generation, and conversational tool selection.**
+**Local-first AI career management | Deterministic ATS analysis | Agentic AI | MCP Server**
+
+An open-source career management platform built with **.NET 10, Microsoft Agent Framework, Microsoft.Extensions.AI, and Model Context Protocol (MCP)**. JobHunter.AI combines deterministic C# algorithms with local LLMs to help job seekers evaluate job descriptions, manage applications, tailor resumes, and prepare for interviews.
 
 [![CI](https://github.com/hadihamedian/JobHunter.AI/actions/workflows/ci.yml/badge.svg)](https://github.com/hadihamedian/JobHunter.AI/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
@@ -13,17 +15,26 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/hadihamedian/JobHunter.AI)
 
----
-
-## 🧭 Overview
-
-JobHunter.AI is an end-to-end career management platform built to solve a very practical problem: **generic AI resume tools hallucinate, and generic ATS tools are dumb**. This project takes a hybrid approach — deterministic, rule-based logic where accuracy matters (skill matching, scoring, structural validation) combined with a **local LLM (via Ollama)** orchestrated through **Microsoft.Extensions.AI and tools ** for the parts that genuinely benefit from generative reasoning.
-
-The built-in Web App and Ollama can run locally without a paid model API. Local bearer credentials are required for REST and enabled MCP access. External MCP clients may transmit returned records to their model providers. It's both a daily-use tool for managing a job search and a demonstration of applied .NET + Agentic AI architecture: Minimal APIs, Blazor WebAssembly, PostgreSQL, and strict tool invocation pipelines.
 
 ---
 
-📸 Screenshots
+## Overview
+
+JobHunter.AI addresses a practical engineering challenge: how to leverage generative AI for career assistance without delegating critical validation and skill-matching decisions to a language model.
+
+The platform takes a hybrid approach:
+
+- **Deterministic C# logic** for skill matching, scoring inputs, structural validation, database filtering, and ID resolution.
+- **Agentic AI workflows** for requirement extraction, content generation, conversational assistance, and tool selection.
+- **Local LLM inference** through Ollama, allowing the built-in web application to run without a paid model API.
+- **Model Context Protocol (MCP)** as an additional interface to existing backend capabilities for compatible AI clients.
+
+The project is both a practical career management application and a reference implementation of applied AI engineering in the .NET ecosystem.
+
+> **MCP status:** Local preview. The endpoint is opt-in and intended for native, loopback-only execution. External MCP clients may transmit returned data to their model providers.
+
+## Screenshots
+
 | Smart Analyze | Career Chat |
 | :---: | :---: |
 | ![Smart Analyze](.screenshots/Smart-Analyze.png) | ![Career Chat](.screenshots/Career-Chat.png) |
@@ -32,76 +43,88 @@ The built-in Web App and Ollama can run locally without a paid model API. Local 
 | :---: | :---: |
 | ![Dashboard](.screenshots/Dashboard.png) | ![Resume Tailor](.screenshots/Resume-Tailor.png) |
 
----
+## Key Features
 
-## ✨ Key Features
-
-| Module | What it does |
+| Module | Capabilities |
 |---|---|
-| 🧠 **Smart Analyze** | Deterministic resume-to-job-description matching — verifiable skill-gap detection with deterministic skill checks and model-assisted requirement extraction |
-| 💬 **Career Chat** | Conversational advisor with on-demand access to your career records via tools |
-| 📊 **Applications Dashboard** | Track every application with AI-powered semantic search and direct database query tools |
-| 📄 **Resume Manager** | Store, organize, and version multiple resumes with AI-assisted recommendation |
-| 🎯 **Resume Tailor** | Self-correcting generative rewriter that checks structural parity with the original resume |
-| 🗣️ **Interview Prep** | Realistic, role-specific technical and behavioral questions generated directly from job descriptions |
-| 🏦 **Interview Bank** | Filterable, searchable repository of past questions with natural language navigation |
-| **MCP Server (local preview)** | Connect compatible AI clients to saved applications, ATS analysis and optional authorized status updates |
+| **Smart Analyze** | Resume-to-job-description analysis with deterministic skill checks, skill-gap detection, and model-assisted requirement extraction. |
+| **Career Chat** | Conversational career assistance with tool-based access to saved career records. |
+| **Applications Dashboard** | Job application tracking, AI-powered semantic search, and direct database query tools. |
+| **Resume Manager** | Store, organize, and version resumes with AI-assisted recommendations. |
+| **Resume Tailor** | Generative resume rewriting with automated structural parity validation. |
+| **Interview Prep** | Technical and behavioral interview questions tailored to job descriptions. |
+| **Interview Bank** | Searchable question repository with filters and natural-language navigation. |
+| **MCP Server (local preview)** | Access saved applications, ATS analysis, and optional authorized status updates from compatible AI clients. |
 
----
+## Architecture
 
-## MCP Server — local preview
+### One backend, multiple interfaces
 
-The existing API exposes an opt-in, stateless Streamable HTTP endpoint at `http://localhost:5065/mcp`. Four read tools are available with a read credential; a separate write credential and explicit opt-in are required for status changes. It shares PostgreSQL and the ATS analyzer with the Web App. No internet job search or automatic application submission is provided.
+The Blazor web application uses REST, while compatible AI clients access selected capabilities through an opt-in MCP endpoint. Both interfaces reuse existing application logic and PostgreSQL data rather than maintaining separate backends.
 
-**Verified client smoke tests:** MCP Inspector and VS Code/GitHub Copilot (read access). See the [MCP setup and tool guide](docs/mcp/README.md), [security model](docs/mcp/security.md) and [release notes](docs/mcp/release-notes.md). Run MCP natively on the host; do not expose the endpoint publicly.
-
----
-
-## 🏗️ Architecture
-
-JobHunter.AI decouples deterministic verification from generative reasoning using **Microsoft.Extensions.AI**:
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│                        Nginx (reverse proxy)                  │
-│                     serves Blazor WASM + /api/* → api         │
-└───────────────────────────────┬────────────────────────────────┘
-                                │
-                ┌───────────────┴──────────────────┐
-                │                                  │
-┌───────────────▼───────────┐       ┌──────────────▼───────────────┐
-│   JobHunter.AI.Web        │ HTTP  │      JobHunter.AI.Api        │
-│   (Blazor WebAssembly)    │◄─────►│   (ASP.NET Core Minimal API) │
-│                           │       │                              │
-│  Pages:                   │       │  Conversational Agents (MAF):│
-│   • CareerChat            │       │   • CareerAdvisorAgent       │
-│   • Applications (Chat)   │       │   • DataChatAgent            │
-│   • Resumes               │       │  Deterministic Services:     │
-│   • ResumeTailor          │       │   • AiAnalyzerService        │
-│   • InterviewBank         │       │   • ResumeTailorService      │
-│                           │       │   • InterviewBankChatService │
-└───────────────────────────┘       └──────────────┬───────────────┘
-                                                   │
-                                       ┌───────────▼────────────┐
-                                       │   Ollama (OllamaSharp) │
-                                       │   llama3.2:latest      │
-                                       └────────────────────────┘
+```mermaid
+flowchart TD
+    User[Web App User] --> Web[Blazor WebAssembly]
+    Web --> REST[ASP.NET Core REST API]
+    Client[Compatible MCP Client] --> MCP[Streamable HTTP MCP Endpoint]
+    REST --> Logic[Shared Application Logic]
+    MCP --> Logic
+    Logic --> Tools[Deterministic C# Tools and Services]
+    Logic --> Agents[Microsoft Agent Framework]
+    Agents --> AI[Microsoft.Extensions.AI]
+    AI --> Ollama[Local Ollama LLM]
+    Agents --> Tools
+    Tools --> DB[(PostgreSQL)]
 ```
 
-**Design Principle:** High-risk logic (keyword checking, structural parity, database filtering, ID resolution) stays in pure C# tools. The LLM acts purely as an agent that selects and executes tools or generates structured content returning structured JSON (JSON mode).
+*Logical architecture: Nginx serves the Dockerized WASM application and proxies REST requests; MCP runs natively on the host in the current preview.*
 
----
+### Hybrid AI design
 
-## 🛠️ Tech Stack
+| Responsibility | Implementation |
+|---|---|
+| Skill verification, scoring inputs, structural parity | Deterministic C# algorithms |
+| Job requirement extraction and response generation | Local LLM |
+| Conversational orchestration | Microsoft Agent Framework |
+| Model abstraction and tool invocation | Microsoft.Extensions.AI and AIFunctionFactory |
+| Data filtering and record resolution | C# tools and PostgreSQL |
 
-- **Backend:** ASP.NET Core Minimal API (.NET 10)
-- **Agentic Abstraction:** `Microsoft.Extensions.AI` with automated tool invocation (`AIFunctionFactory`)
-- **AI/LLM Integration:** Microsoft Agent Framework (`Microsoft.Agents.AI`), `Microsoft.Extensions.AI` (`IChatClient`), and [OllamaSharp](https://github.com/awaescher/OllamaSharp) connecting to local Ollama
-- **Frontend:** Blazor WebAssembly
-- **Database:** PostgreSQL (via Npgsql)
-- **Local AI Engine:** [Ollama](https://ollama.com/) running `llama3.2:latest`
-- **Reverse Proxy:** Nginx (serves the WASM app, proxies `/api/*` to backend)
-- **Containerization:** Docker & Docker Compose
+The conversational layer uses `CareerAdvisorAgent` and `DataChatAgent`. Services including `AiAnalyzerService`, `ResumeTailorService`, and `InterviewBankChatService` handle application-specific workflows. Structured model responses and deterministic validation help constrain generative output; they do not guarantee error-free AI responses.
+
+## Model Context Protocol (MCP)
+
+The existing ASP.NET Core API exposes an opt-in, stateless Streamable HTTP endpoint at `http://localhost:5065/mcp`.
+
+- Four read tools are available with a dedicated read credential.
+- Status changes require explicit opt-in and a separate write credential.
+- MCP shares PostgreSQL and the ATS analyzer with the Web App.
+- Read access has been smoke-tested with MCP Inspector and VS Code/GitHub Copilot.
+- Internet job search and automatic application submission are not provided.
+
+See the [MCP setup and tool guide](docs/mcp/README.md), [security model](docs/mcp/security.md), and [release notes](docs/mcp/release-notes.md).
+
+## Security and Privacy
+
+- REST and enabled MCP access require local bearer credentials by default.
+- MCP read and write credentials are separate; writes require explicit authorization.
+- Run MCP natively on the host and keep the endpoint on loopback. Do not expose it publicly.
+- The built-in web application can use local Ollama without a paid model API. External MCP clients may send returned records to their model providers.
+- Store private credentials in .NET User Secrets or environment variables rather than committing them.
+- The optional native Development demo mode is for isolated local use only and does not disable MCP authentication.
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | .NET 10, C#, ASP.NET Core Minimal APIs |
+| Frontend | Blazor WebAssembly |
+| Agent orchestration | Microsoft Agent Framework (`Microsoft.Agents.AI`) |
+| AI abstraction | Microsoft.Extensions.AI (`IChatClient`, `AIFunctionFactory`) |
+| AI client integration | Model Context Protocol, Streamable HTTP |
+| Local inference | Ollama, OllamaSharp, `llama3.2:latest` |
+| Persistence | PostgreSQL, Npgsql |
+| Reverse proxy | Nginx |
+| Infrastructure | Docker, Docker Compose |
 
 ---
 
@@ -254,7 +277,7 @@ Licensed under the [MIT License](./LICENSE).
 
 ## 👤 Author
 
-**Hadi Hamedian** — Senior .NET Developer & Technical Lead  
-Building AI-integrated .NET systems, remote-first.
+**Hadi Hamedian** — Senior .NET Engineer & Technical Lead  
+Building distributed systems and applied AI solutions with .NET, agentic workflows, and MCP.
 
 [GitHub](https://github.com/hadihamedian)
